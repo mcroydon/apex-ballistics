@@ -1,9 +1,16 @@
 [package]
 name = "apex-ballistics-cfd"
+description = "80-station compressible axisymmetric reduced-order flow solver and pure-Rust multi-threaded AdamW multi-fidelity PINN trainer."
 version.workspace = true
 edition.workspace = true
+authors.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [dependencies]
-apex-ballistics-units = { path = "../apex-ballistics-units" }
-apex-ballistics-aero = { path = "../apex-ballistics-aero" }
+apex-ballistics-units = { version = "0.1.0", path = "../apex-ballistics-units" }
+apex-ballistics-aero = { version = "0.1.0", path = "../apex-ballistics-aero" }

@@ -1,8 +1,15 @@
 [package]
 name = "apex-ballistics-aero"
+description = "BRL G1/G7 drag tables, ARBRL-TR-02293 McDrag, Reynolds skin-friction scaling, L1-cached FastAeroTable, and embedded multi-fidelity Gray-Box PINN aerodynamics."
 version.workspace = true
 edition.workspace = true
+authors.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [dependencies]
-apex-ballistics-units = { path = "../apex-ballistics-units" }
+apex-ballistics-units = { version = "0.1.0", path = "../apex-ballistics-units" }

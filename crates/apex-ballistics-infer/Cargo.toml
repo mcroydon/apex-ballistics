@@ -1,11 +1,18 @@
 [package]
 name = "apex-ballistics-infer"
+description = "Single-pass DualVec AD trajectory sensitivities, 5-parameter multi-session Bayesian MAP truing, Doppler Cd(M) extraction, online RBF GP learner, and 12D Halton QMC WEZ."
 version.workspace = true
 edition.workspace = true
+authors.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [dependencies]
-apex-ballistics-units = { path = "../apex-ballistics-units" }
-apex-ballistics-env = { path = "../apex-ballistics-env" }
-apex-ballistics-aero = { path = "../apex-ballistics-aero" }
-apex-ballistics-exterior = { path = "../apex-ballistics-exterior" }
+apex-ballistics-units = { version = "0.1.0", path = "../apex-ballistics-units" }
+apex-ballistics-env = { version = "0.1.0", path = "../apex-ballistics-env" }
+apex-ballistics-aero = { version = "0.1.0", path = "../apex-ballistics-aero" }
+apex-ballistics-exterior = { version = "0.1.0", path = "../apex-ballistics-exterior" }

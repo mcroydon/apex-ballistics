@@ -1,19 +1,26 @@
 [package]
 name = "apex-ballistics-cli"
+description = "Command-line workbench and verification suite for APEX Ballistics (6DOF DOPE, solver comparisons, QMC WEZ, Bayesian truing, PINN training, and paper benchmarks)."
 version.workspace = true
 edition.workspace = true
+authors.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [[bin]]
 name = "apex-ballistics"
 path = "src/main.rs"
 
 [dependencies]
-apex-ballistics-units = { path = "../apex-ballistics-units" }
-apex-ballistics-env = { path = "../apex-ballistics-env" }
-apex-ballistics-aero = { path = "../apex-ballistics-aero" }
-apex-ballistics-cfd = { path = "../apex-ballistics-cfd" }
-apex-ballistics-exterior = { path = "../apex-ballistics-exterior" }
-apex-ballistics-infer = { path = "../apex-ballistics-infer" }
-apex-ballistics-internal = { path = "../apex-ballistics-internal" }
-apex-ballistics-terminal = { path = "../apex-ballistics-terminal" }
+apex-ballistics-units = { version = "0.1.0", path = "../apex-ballistics-units" }
+apex-ballistics-env = { version = "0.1.0", path = "../apex-ballistics-env" }
+apex-ballistics-aero = { version = "0.1.0", path = "../apex-ballistics-aero" }
+apex-ballistics-cfd = { version = "0.1.0", path = "../apex-ballistics-cfd" }
+apex-ballistics-exterior = { version = "0.1.0", path = "../apex-ballistics-exterior" }
+apex-ballistics-infer = { version = "0.1.0", path = "../apex-ballistics-infer" }
+apex-ballistics-internal = { version = "0.1.0", path = "../apex-ballistics-internal" }
+apex-ballistics-terminal = { version = "0.1.0", path = "../apex-ballistics-terminal" }

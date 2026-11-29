@@ -18,6 +18,11 @@ version = "0.1.0"
 edition = "2024"
 authors = ["Matt Croydon"]
 license = "MIT"
+repository = "https://github.com/mcroydon/apex-ballistics"
+homepage = "https://github.com/mcroydon/apex-ballistics"
+readme = "README.md"
+keywords = ["ballistics", "6dof", "aerodynamics", "physics", "simulation"]
+categories = ["science", "simulation"]
 
 [profile.release]
 opt-level = 3

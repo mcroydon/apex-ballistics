@@ -1,10 +1,17 @@
 [package]
 name = "apex-ballistics-exterior"
+description = "3DOF, 4DOF Modified Point Mass, Non-Rolling 6DOF, and Full Rolling Asymmetric Quaternion 6DOF exterior ballistics solvers with 2D zeroing and field tools."
 version.workspace = true
 edition.workspace = true
+authors.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [dependencies]
-apex-ballistics-units = { path = "../apex-ballistics-units" }
-apex-ballistics-env = { path = "../apex-ballistics-env" }
-apex-ballistics-aero = { path = "../apex-ballistics-aero" }
+apex-ballistics-units = { version = "0.1.0", path = "../apex-ballistics-units" }
+apex-ballistics-env = { version = "0.1.0", path = "../apex-ballistics-env" }
+apex-ballistics-aero = { version = "0.1.0", path = "../apex-ballistics-aero" }

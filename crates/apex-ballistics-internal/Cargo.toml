@@ -1,8 +1,15 @@
 [package]
 name = "apex-ballistics-internal"
+description = "Lumped-parameter thermodynamic internal ballistics, 12-element tapered Euler-Bernoulli barrel FEM, transitional muzzle plume, and powder-lot calibration."
 version.workspace = true
 edition.workspace = true
+authors.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [dependencies]
-apex-ballistics-units = { path = "../apex-ballistics-units" }
+apex-ballistics-units = { version = "0.1.0", path = "../apex-ballistics-units" }

@@ -1,8 +1,15 @@
 [package]
 name = "apex-ballistics-env"
+description = "CIPM-2007 moist air thermodynamics, Cramer humid speed of sound, optical mirage, 3D/terrain ABL wind fields, and WGS-84 Coriolis/curved-Earth geodesy."
 version.workspace = true
 edition.workspace = true
+authors.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [dependencies]
-apex-ballistics-units = { path = "../apex-ballistics-units" }
+apex-ballistics-units = { version = "0.1.0", path = "../apex-ballistics-units" }

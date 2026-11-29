@@ -1,6 +1,10 @@
-# Apex-Ballistics — State-of-the-Art Precision Rifle & ELR 6DOF Ballistic Engine
+# APEX Ballistics — State-of-the-Art Precision Rifle & ELR 6DOF Ballistic Engine
+
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24657214.svg)](https://doi.org/10.5281/zenodo.24657214)
 
 A zero-dependency Rust workspace implementing a leading-edge exterior, internal, terminal, and inferential ballistics engine—built CLI-first for rigorous testing against literature & industry standards, and structured for zero-copy WebAssembly (`wasm32`) + TypeScript/React deployment.
+
+> **Preprint:** Matt Croydon (2026), *Multi-Fidelity Physics-Informed Aerodynamics, Real-Time 6DOF Flight Mechanics, and Bayesian Trajectory Inference for Spin-Stabilized Projectiles in Zero-Dependency Rust and WebAssembly*, Zenodo, DOI: [10.5281/zenodo.24657214](https://doi.org/10.5281/zenodo.24657214).
 
 ## Workspace Architecture
 

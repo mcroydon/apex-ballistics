@@ -1,7 +1,14 @@
 [package]
 name = "apex-ballistics-units"
+description = "Strict SI unit conversions, 3D vectors, quaternions, forward-mode DualVec AD, PCHIP splines, and Tsit5/DOPRI5 ODE integrators for APEX Ballistics."
 version.workspace = true
 edition.workspace = true
+authors.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [dependencies]
