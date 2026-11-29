@@ -8,6 +8,8 @@ A zero-dependency Rust workspace implementing a leading-edge exterior, internal,
 
 > **Preprint:** Matt Croydon (2026), *Multi-Fidelity Physics-Informed Aerodynamics, Real-Time 6DOF Flight Mechanics, and Bayesian Trajectory Inference for Spin-Stabilized Projectiles in Zero-Dependency Rust and WebAssembly*, Zenodo, DOI: [10.5281/zenodo.24657214](https://doi.org/10.5281/zenodo.24657214).
 
+![APEX Ballistics WebAssembly 6DOF Workbench](docs/workbench-screenshot.png)
+
 ## Workspace Architecture
 
 | Crate | Purpose |
