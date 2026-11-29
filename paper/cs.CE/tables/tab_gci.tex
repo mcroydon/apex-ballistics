@@ -1,0 +1,24 @@
+\begin{table*}[t]
+\centering
+\caption{Roache (1998) three-grid discretization verification and turbulence-model sensitivity for the BRL G7 reference projectile ($L/D=4.23$, $7.5^\circ$ boattail) using axisymmetric compressible RANS (\texttt{SU2 v8.6.0}).}
+\label{tab:gci}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Mach & Grid / Model & Quads & $C_D$ (RANS) & $C_{D,\mathrm{ext}}$ & $\mathrm{GCI}_{\mathrm{fine}}$ & BRL G7 Ref. \\
+\midrule
+1.05 & Coarse (SST) & 6,984 & 0.3771 & -- & -- & -- \\
+1.05 & Medium (SST) & 15,048 & 0.3859 & -- & -- & -- \\
+1.05 & Fine (SST) & 30,856 & 0.3946 & 0.4388 & 14.03\% & 0.404 \\
+\midrule
+1.50 & Coarse (SST) & 6,984 & 0.3867 & -- & -- & -- \\
+1.50 & Medium (SST) & 15,048 & 0.3944 & -- & -- & -- \\
+1.50 & Fine (SST) & 30,856 & 0.3988 & 0.4061 & 2.29\% & 0.362 \\
+\midrule
+1.50 & Medium (SA, $\mathrm{Re}_D=2.7\times 10^5$) & 15,048 & 0.4150 & -- & -- & 0.362 \\
+1.05 & Medium (SA, $\mathrm{Re}_D=1.9\times 10^5$) & 15,048 & 0.4385 & -- & -- & 0.404 \\
+1.50 & Medium (SST, $\mathrm{Re}_D=10.0\times 10^5$) & 15,048 & 0.3875 & -- & -- & 0.362 \\
+1.50 & Medium (SA, $\mathrm{Re}_D=10.0\times 10^5$) & 15,048 & 0.4068 & -- & -- & 0.362 \\
+\bottomrule
+\end{tabular}
+\end{table*}

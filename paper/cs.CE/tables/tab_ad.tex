@@ -1,0 +1,19 @@
+\begin{table}[t]
+\centering
+\caption{Single-pass forward-mode \texttt{DualVec<4>} automatic differentiation (0.98~ms) versus 8-pass central finite differences on adaptive \texttt{Tsit5} (1.13~ms) for .308~Win 175gr SMK drop sensitivities.}
+\label{tab:ad}
+\footnotesize
+\begin{tabular}{@{}rcccc@{}}
+\toprule
+Range & $\partial y/\partial v_0$ & Rel.\ Diff. & $\partial y/\partial f_{\mathrm{AFF}}$ & Rel.\ Diff. \\
+(yd) & (m/(m/s)) & ($v_0$) & (m) & ($f_{\mathrm{AFF}}$) \\
+\midrule
+400 & 0.00341 & $1.13e-03$ & -0.2926 & $1.62e-03$ \\
+600 & 0.00892 & $7.75e-04$ & -1.2260 & $1.09e-03$ \\
+800 & 0.01886 & $3.03e-04$ & -3.7154 & $4.50e-04$ \\
+1000 & 0.03593 & $6.20e-04$ & -9.5161 & $6.42e-04$ \\
+1200 & 0.06044 & $7.05e-05$ & -19.4768 & $1.99e-04$ \\
+1500 & 0.10604 & $3.37e-04$ & -40.6196 & $2.39e-05$ \\
+\bottomrule
+\end{tabular}
+\end{table}

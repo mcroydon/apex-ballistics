@@ -1,0 +1,16 @@
+/target
+/web/node_modules
+/web/dist
+/web/tsconfig.tsbuildinfo
+/tools/su2
+/tools/cfd/runs
+__pycache__/
+*.pyc
+paper/cs.CE/*.aux
+paper/cs.CE/*.bbl
+paper/cs.CE/*.blg
+paper/cs.CE/*.log
+paper/cs.CE/*.out
+paper/cs.CE/*.fls
+paper/cs.CE/*.fdb_latexmk
+.DS_Store

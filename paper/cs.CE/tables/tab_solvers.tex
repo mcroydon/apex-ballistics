@@ -1,0 +1,36 @@
+\begin{table*}[t]
+\centering
+\caption{Solver-fidelity comparison across five representative precision-rifle and ELR trajectories (ICAO sea level, $10$--$12$~mph crosswind, $45^\circ$~N latitude, $90^\circ$ azimuth). Rolling 6DOF includes $0.0005''$ CG offset and $C_{m0}=0.002$ aerodynamic trim. Wall times measured natively on Apple Silicon ARM64.}
+\label{tab:solvers}
+\footnotesize
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+Benchmark Case & Solver Mode & Drop (in) & Drift (in) & $V_{\mathrm{end}}$ (fps) & Max Yaw ($^\circ$) & Steps & Time (ms) \\
+\midrule
+.308 175gr SMK (1000 yd) & 3DOF Point Mass & -429.6 & +115.1 & 1088 & 0.000 & 80 & 0.13 \\
+ & 4DOF MPM & -433.1 & +125.2 & 1088 & 0.023 & 76 & 0.13 \\
+ & 6DOF Non-Rolling & -433.0 & +128.1 & 1088 & 0.647 & 15,553 & 12.07 \\
+ & 6DOF Rolling Asym. & -432.7 & +139.4 & 1088 & 0.626 & 58,570 & 53.29 \\
+\midrule
+.308 175gr SMK (1500 yd) & 3DOF Point Mass & -1494.0 & +288.9 & 899 & 0.000 & 121 & 0.19 \\
+ & 4DOF MPM & -1500.6 & +326.4 & 899 & 0.052 & 116 & 0.19 \\
+ & 6DOF Non-Rolling & -1499.9 & +330.9 & 899 & 0.647 & 20,197 & 19.50 \\
+ & 6DOF Rolling Asym. & -1499.5 & +347.8 & 899 & 0.626 & 108,812 & 116.69 \\
+\midrule
+.308 168gr SMK (1200 yd) & 3DOF Point Mass & -780.8 & +189.1 & 955 & 0.000 & 80 & 0.26 \\
+ & 4DOF MPM & -785.6 & +206.2 & 955 & 0.031 & 90 & 0.20 \\
+ & 6DOF Non-Rolling & -785.5 & +210.1 & 955 & 0.719 & 13,757 & 15.92 \\
+ & 6DOF Rolling Asym. & -785.1 & +221.4 & 955 & 0.700 & 66,304 & 71.44 \\
+\midrule
+6.5 CM 140gr ELD-M (1200 yd) & 3DOF Point Mass & -517.8 & +110.0 & 1282 & 0.000 & 63 & 0.12 \\
+ & 4DOF MPM & -521.0 & +118.9 & 1282 & 0.014 & 63 & 0.12 \\
+ & 6DOF Non-Rolling & -521.2 & +121.8 & 1281 & 1.356 & 11,388 & 10.98 \\
+ & 6DOF Rolling Asym. & -520.9 & +138.7 & 1281 & 1.303 & 77,327 & 66.88 \\
+\midrule
+.338 LM 300gr ELR (2000 yd) & 3DOF Point Mass & -1785.1 & +318.8 & 1041 & 0.000 & 106 & 0.17 \\
+ & 4DOF MPM & -1792.6 & +354.1 & 1041 & 0.033 & 109 & 0.19 \\
+ & 6DOF Non-Rolling & -1792.6 & +359.3 & 1041 & 1.011 & 15,410 & 15.37 \\
+ & 6DOF Rolling Asym. & -1792.0 & +383.5 & 1041 & 0.977 & 134,492 & 144.60 \\
+\bottomrule
+\end{tabular}
+\end{table*}

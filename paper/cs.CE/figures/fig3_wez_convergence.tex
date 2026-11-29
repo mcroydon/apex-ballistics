@@ -1,0 +1,23 @@
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{semilogxaxis}[
+  width=0.82\columnwidth, height=4.4cm,
+  xlabel={12D Halton QMC Samples $N$}, ylabel={$P(\mathrm{Hit})$ (\%)},
+  ymin=17, ymax=32,
+  xtick={64,128,256,512,1024,2048}, xticklabels={64,128,256,512,1024,2048},
+  grid=both, grid style={line width=.1pt, draw=gray!20},
+  tick label style={font=\footnotesize}, label style={font=\small},
+  legend style={font=\scriptsize, draw=gray!40, fill=white, at={(0.5,1.05)}, anchor=south, legend columns=1},
+]
+\addplot[very thick, mark=square*, color=blue!75!black] coordinates {(64.0000,18.75000) (128.0000,19.53000) (256.0000,18.36000) (512.0000,18.36000) (1024.0000,18.46000) (2048.0000,18.70000)};
+\addlegendentry{Uniform Crosswind}
+\addplot[very thick, dashed, mark=triangle*, color=teal!80!black] coordinates {(64.0000,29.69000) (128.0000,28.12000) (256.0000,27.34000) (512.0000,26.95000) (1024.0000,27.05000) (2048.0000,27.00000)};
+\addlegendentry{Correlated AR(1) ($L_c=180$~m)}
+\addplot[very thick, dotted, mark=*, color=orange!85!black] coordinates {(64.0000,25.00000) (128.0000,23.44000) (256.0000,22.27000) (512.0000,20.90000) (1024.0000,21.48000) (2048.0000,21.88000)};
+\addlegendentry{Bimodal Canyon Switch ($p=0.20$)}
+\end{semilogxaxis}
+\end{tikzpicture}
+\caption{Quasi-Monte Carlo WEZ hit-probability convergence at 1,000~yd ($18''$ circular target, .308~Win 175gr SMK) under uniform wind uncertainty, spatially correlated AR(1) downrange wind cells ($L_c=180$~m), and bimodal canyon direction switching ($p=0.20$).}
+\label{fig:wez}
+\end{figure}

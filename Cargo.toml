@@ -1,0 +1,25 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/apex-ballistics-units",
+    "crates/apex-ballistics-env",
+    "crates/apex-ballistics-aero",
+    "crates/apex-ballistics-cfd",
+    "crates/apex-ballistics-exterior",
+    "crates/apex-ballistics-infer",
+    "crates/apex-ballistics-internal",
+    "crates/apex-ballistics-terminal",
+    "crates/apex-ballistics-wasm",
+    "crates/apex-ballistics-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+authors = ["Matt Croydon"]
+license = "MIT"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

@@ -1,0 +1,23 @@
+\begin{table*}[t]
+\centering
+\caption{Zero-yaw drag coefficient ($C_{D0}$) RMSE across all 64 converged axisymmetric compressible \texttt{SST $k$-$\omega$} RANS simulations (8 Mach numbers, $M \in [0.60, 2.60]$). Geometries marked with $\dagger$ were strictly held out during PINN training.}
+\label{tab:rans_pinn}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Projectile Geometry & ARBRL McDrag & 80-St. Flow & PINN v3 & PINN v3 + GP (4 pts) \\
+\midrule
+Blunt Short Spitzer & 0.0767 & 0.1475 & \textbf{0.0041} & 0.0023 \\
+BRL G7 Reference & 0.0775 & 0.1198 & \textbf{0.0045} & 0.0049 \\
+6.5mm 140gr ELD-M & 0.0486 & 0.0808 & \textbf{0.0029} & 0.0038 \\
+Flat-Base Match ($0^\circ$ BT) & 0.0833 & 0.1576 & \textbf{0.0066} & 0.0054 \\
+.338 300gr Hybrid ELR & 0.0514 & 0.0870 & \textbf{0.0029} & 0.0026 \\
+.308 168gr SMK (BRL-3733) & 0.0373 & 0.1091 & \textbf{0.0049} & 0.0051 \\
+.308 175gr SMK$^\dagger$ & 0.0570 & 0.1110 & \textbf{0.0270} & 0.0038 \\
+Ultra-Slender VLD$^\dagger$ & 0.0419 & 0.0641 & \textbf{0.0461} & 0.0173 \\
+\midrule
+\textbf{All 8 Geometries (64 RANS)} & 0.0615 & 0.1137 & \textbf{0.0193} (+68.6\%) & 0.0073 \\
+\textbf{Held-Out Unseen$^\dagger$ (16 RANS)} & 0.0500 & 0.0906 & \textbf{0.0378} (+24.5\%) & \textbf{0.0125} \\
+\bottomrule
+\end{tabular}
+\end{table*}

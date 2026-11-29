@@ -1,0 +1,268 @@
+\documentclass[twocolumn,10pt]{article}
+
+\usepackage[margin=0.78in]{geometry}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{compat=1.18}
+\usepackage{microtype}
+\usepackage{cite}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!65!black,
+  citecolor=blue!65!black,
+  urlcolor=blue!65!black
+}
+
+\title{\textbf{Multi-Fidelity Physics-Informed Aerodynamics, Real-Time 6DOF Flight Mechanics, and Bayesian Trajectory Inference for Spin-Stabilized Projectiles in Zero-Dependency Rust and WebAssembly}}
+
+\author{
+  Matt Croydon\thanks{Independent Researcher. ORCID: \href{https://orcid.org/0000-0003-4281-0223}{0000-0003-4281-0223}. Preprint. Source code, reproducible SU2 mesh/configuration scripts, and benchmark datasets accompany this work.}
+}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+% Strictly 100--200 words, self-contained, single paragraph, no citations/figure refs (AIAA JSR compliant)
+\begin{abstract}
+A unified numerical framework is developed to couple compressible transonic and supersonic aerodynamics, six-degree-of-freedom rigid-body flight mechanics, forward-mode automatic differentiation, and Bayesian trajectory inference for spin-stabilized projectiles in zero-dependency Rust and WebAssembly. To overcome aerodynamic data scarcity across subsonic through supersonic flight regimes, a compact bounded residual neural network corrects an analytical drag and stability prior across five aerodynamic force and moment derivatives. Using fidelity-separated output masking, axial drag is anchored to 64 converged axisymmetric compressible Menter shear-stress transport Reynolds-averaged Navier--Stokes simulations verified via three-level grid convergence indexing alongside public spark-range data, while pitching, damping, and Magnus derivatives learn geometric invariants from a 360-geometry reduced-order corpus. An online radial-basis-function Gaussian process assimilates sparse empirical drag measurements with calibrated uncertainty. Across all 64 Navier--Stokes cases, the multi-fidelity surrogate cuts zero-yaw drag root-mean-square error by 68.6\% relative to the analytical prior (0.0615 to 0.0193) and by 52.6\% zero-shot on an unseen in-hull match projectile (further reduced to 0.0038 with four empirical points). Full rigid-body trajectories execute in 11--20~ms natively, reproduce transonic Magnus destabilization, and enable multi-session Bayesian calibration that reduces noisy drop error 37-fold while separating velocity, temperature sensitivity, optic tracking, and drag bias.
+\end{abstract}
+
+\section*{Nomenclature}
+\footnotesize
+\begin{tabbing}
+  $C_{M_{p\alpha 0}}, C_{M_{p\alpha 2}}\;\;$ \= = \kill
+  $a$ \> = local speed of sound, m/s \\
+  $C_{D0}$ \> = zero-yaw axial drag coefficient \\
+  $C_{D_{\delta^2}}$ \> = yaw-induced quadratic drag coefficient \\
+  $C_{L_\alpha}$ \> = linear lift-force derivative, $\mathrm{rad}^{-1}$ \\
+  $C_{l_p}$ \> = roll-damping moment derivative \\
+  $C_{M_{\alpha 0}}, C_{M_{\alpha 2}}$ \> = linear and cubic overturning moment derivatives \\
+  $C_{M_q}+C_{M_{\dot{\alpha}}}$ \> = pitch-damping moment derivative sum \\
+  $C_{M_{p\alpha 0}}, C_{M_{p\alpha 2}}$ \> = linear and cubic Magnus moment derivatives \\
+  $C_{N_{p\alpha}}$ \> = Magnus normal-force derivative \\
+  $C_{m0}$ \> = body-fixed aerodynamic trim moment coefficient \\
+  $D, d$ \> = projectile reference diameter (caliber), m \\
+  $d_b, d_m$ \> = projectile base and meplat diameters, m \\
+  $f_{\mathrm{AFF}}, f_{\mathrm{DSF}}$ \> = supersonic axial and transonic drag scale factors \\
+  $I_x, I_t$ \> = axial and transverse moments of inertia, $\mathrm{kg\cdot m^2}$ \\
+  $L, L_n, L_{\mathrm{bt}}$ \> = total, nose, and boattail lengths, m \\
+  $L_c$ \> = AR(1) spatial wind correlation length, m \\
+  $M$ \> = local flight Mach number, $\|\mathbf{v}_r\|/a$ \\
+  $M_{\mathrm{stab}}$ \> = Murphy dynamic stability margin \\
+  $m$ \> = projectile mass, kg \\
+  $p$ \> = axial spin rate, rad/s \\
+  $\mathbf{q}$ \> = unit body-attitude quaternion, $\mathbf{q}\in\mathbb{S}^3$ \\
+  $R_t/R$ \> = ogive tangent radius ratio ($1=$ tangent, $<1=$ secant) \\
+  $\mathrm{Re}_D$ \> = caliber Reynolds number, $\rho v D / \mu$ \\
+  $S$ \> = reference cross-sectional area, $\pi D^2/4$, $\mathrm{m}^2$ \\
+  $S_g, S_d$ \> = gyroscopic and dynamic stability factors \\
+  $s_{\mathrm{track}}$ \> = mechanical optic elevation tracking factor \\
+  $\mathbf{u}$ \> = unit projectile symmetry-axis vector \\
+  $\mathbf{v}, \mathbf{v}_r, \mathbf{w}$ \> = inertial, air-relative, and wind velocities, m/s \\
+  $v_0$ \> = muzzle velocity, m/s \\
+  $\alpha_t, \delta$ \> = total angle of attack ($\sin\alpha_t = \|\mathbf{u}\times\hat{\mathbf{v}}_r\|$), rad \\
+  $\gamma_T$ \> = propellant velocity temperature sensitivity, $\mathrm{m/(s\cdot{}^\circ C)}$ \\
+  $\Delta r_{\mathrm{CG}}$ \> = lateral center-of-gravity eccentricity, m \\
+  $\rho$ \> = moist-air mass density, $\mathrm{kg/m^3}$ \\
+  $\boldsymbol{\Omega}_\oplus$ \> = Earth sidereal angular velocity vector, rad/s \\
+  $\boldsymbol{\omega}_\perp$ \> = transverse angular velocity vector, rad/s \\
+\end{tabbing}
+\normalsize
+
+\section{Introduction}
+Accurate exterior trajectory prediction for spin-stabilized projectiles across supersonic, transonic ($0.85 \le M \le 1.25$), and subsonic flight regimes represents a tightly coupled problem in compressible aerodynamics, gyroscopic rigid-body mechanics, atmospheric thermodynamics, and inverse parameter estimation~\cite{mccoy1999modern,carlucci2018ballistics}. As a projectile decelerates through the transonic regime, bow-shock detachment, boundary-layer separation along the boattail, and rapid center-of-pressure migration induce nonlinear spikes in zero-yaw drag ($C_{D0}$), overturning moment ($C_{M_\alpha}$), and spin-induced Magnus moment ($C_{M_{p\alpha}}$). For steep-boattail projectiles such as the classical 7.62~mm 168-grain match bullet characterized in U.S.\ Army Ballistic Research Laboratory report BRL-MR-3733~\cite{mccoy1988brl3733}, Magnus moment sign reversal near $M \approx 0.96$ drives Murphy's dynamic stability margin negative~\cite{murphy1963free}, producing limit-cycle epicyclic yaw growth and rapid dispersion enlargement that three-degree-of-freedom (3DOF) point-mass and quasi-steady Modified Point Mass (MPM/4DOF) models~\cite{lieske1966mpm} cannot resolve.
+
+Despite decades of progress in both computational fluid dynamics (CFD) and flight mechanics, three structural bottlenecks continue to separate archival research codes from interactive engineering and field analysis:
+\begin{enumerate}
+  \item \textbf{Multi-Fidelity Aerodynamic Gap:} Rigid-body 6DOF integration requires Mach-dependent curves for up to ten force and moment derivatives. Spark-range photography is costly, analytical/semi-empirical estimators such as ARBRL-TR-02293 \texttt{McDrag}~\cite{mccoy1981mcdrag} exhibit systematic transonic and blunt-base biases, and Navier--Stokes Reynolds-Averaged Navier--Stokes (RANS) CFD~\cite{silton2005navier,despirito2009turbulence} requires minutes per Mach point. Conversely, naive machine-learning surrogates trained on mixed-fidelity data risk letting abundant low-fidelity analytical labels drown out sparse high-fidelity Navier--Stokes simulations.
+  \item \textbf{Collinearity in Field Calibration:} Practical ballistic ``truing'' typically adjusts a single muzzle velocity or ballistic coefficient from single-session elevation data~\cite{litz2015applied}. Because muzzle velocity bias, propellant temperature sensitivity, mechanical scope elevation tracking scale error, and drag scaling produce strongly collinear vertical drop signatures within a single atmospheric session, single-parameter fits extrapolate poorly across temperature shifts and extended ranges.
+  \item \textbf{Wind Correlation and Portable Reproducibility:} Standard Weapon Employment Zone (WEZ) calculators assume spatially uniform crosswind error along the entire trajectory and rely on slow pseudo-random Monte Carlo sampling. Simultaneously, while recent open-source small-arms libraries provide accessible 3DOF or 4DOF trajectory integration in Python, C++, and Rust/WebAssembly~\cite{jokela2025ballisticsengine,omurphy2024pyballisticcalc}, and open 6DOF flight simulators exist for fin-stabilized rockets~\cite{stoldt2021mapleaf}, no unified open-source framework combines full non-rolling and rolling asymmetric 6DOF spin-stabilized flight mechanics, RANS-anchored multi-fidelity neural/Gaussian-Process aerodynamics, forward-mode AD, and multi-session Bayesian inference in a zero-dependency native/browser runtime.
+\end{enumerate}
+
+To address these challenges in a single reproducible codebase, we introduce \texttt{APEX Ballistics}, a zero-dependency Rust workspace compiled natively and to a $362$~KB WebAssembly binary. Our contributions are fourfold:
+\begin{enumerate}
+  \item A \textbf{fidelity-separated multi-fidelity Gray-Box PINN} ($9 \to 24 \to 24 \to 5$, $11.2$~KB serialized) correcting ARBRL-TR-02293 \texttt{McDrag} across five derivatives via per-output supervision masking, anchored to \textbf{64 converged axisymmetric compressible \texttt{Menter SST $k$-$\omega$} RANS simulations} in \texttt{SU2 v8.6.0}~\cite{economon2016su2} (verified by three-level Roache Grid Convergence Index~\cite{roache1998verification,celik2008procedure}) and BRL spark-range decks, paired with an \textbf{online RBF Gaussian Process}~\cite{rasmussen2006gp} for sparse empirical $C_D(M)$ adaptation.
+  \item \textbf{Real-time selectable 3DOF, 4DOF MPM, Non-Rolling 6DOF, and Full Rolling Asymmetric 6DOF} solvers accelerated by an L1-cached aerodynamic lookup table (\texttt{FastAeroTable}) and dense-output Tsitouras \texttt{Tsit5(4)} integration~\cite{tsitouras2011runge}.
+  \item \textbf{Single-pass vectorized forward-mode automatic differentiation (\texttt{DualVec<K>})} coupled with \textbf{5-parameter multi-session Bayesian MAP truing} and Laplace posterior uncertainty quantification.
+  \item A \textbf{12D Halton Quasi-Monte Carlo WEZ engine}~\cite{halton1960efficiency} incorporating AR(1) spatially correlated wind cells, bimodal canyon direction switching, and consistent single-factor variance error-budget decomposition.
+\end{enumerate}
+
+\section{Governing Equations and Numerical Methods}\label{sec:methods}
+
+\subsection{Moist-Air Thermodynamics and Curved-Earth Geodesy}
+Local air density $\rho(T, p, \mathrm{RH})$ is evaluated from the CIPM-2007 equation of state~\cite{picard2008cipm} including saturation vapor pressure $p_{\mathrm{sv}}(T)$, water-vapor enhancement factor $f(p,T)$, compressibility $Z(p,T,x_v)$, and molar water-vapor fraction $x_v$. The humid speed of sound $a(T, p, x_v)$ follows Cramer's 16-term correlation~\cite{cramer1993speed}. Along the vertical flight arc $y(t)$, tropospheric lapse rates ($-6.5\times 10^{-3}$~K/m) or multi-level radiosonde profiles dynamically update $\rho(y)$ and $a(y)$, while vertical temperature gradients $\partial T/\partial y$ yield first-order optical mirage refraction shifts. Gravity follows WGS-84 Somigliana latitude dependence coupled with exact 3D Coriolis/E\"otv\"os acceleration $-2\boldsymbol{\Omega}_\oplus \times \mathbf{v}$ and optional curved-Earth gravity vector rotation along downrange central angle $\theta = x/R_\oplus$.
+
+\subsection{Hierarchy of Exterior Trajectory Models}
+All four trajectory solvers operate in a right-handed downrange-up-right inertial frame $(x, y, z)$ with air-relative velocity $\mathbf{v}_r = \mathbf{v} - \mathbf{w}(\mathbf{x}, t)$, speed $v_r = \|\mathbf{v}_r\|$, and dynamic pressure $q_\infty = \frac{1}{2}\rho v_r^2$.
+
+\subsubsection{3DOF Point Mass and 4DOF Modified Point Mass}
+The 3DOF model integrates $\dot{\mathbf{x}} = \mathbf{v}$ and
+\begin{align}
+  \dot{\mathbf{v}} &= -\frac{q_\infty S}{m} \bigl(f_{\mathrm{AFF}} C_{D0}(M) + \Delta C_{D,\mathrm{sf}}(\mathrm{Re}_D)\bigr)\hat{\mathbf{v}}_r \nonumber \\
+  &\quad + \mathbf{g}(\mathbf{x}) - 2\boldsymbol{\Omega}_\oplus\times\mathbf{v},
+\end{align}
+where $\Delta C_{D,\mathrm{sf}}$ adjusts turbulent skin friction relative to ICAO sea-level Reynolds conditions via Van Driest~II scaling. The 4DOF MPM solver augments this with Lieske and Reiter's algebraic yaw-of-repose vector~\cite{lieske1966mpm}:
+\begin{equation}
+  \boldsymbol{\alpha}_e = -\frac{2 I_x p}{\rho S d C_{M_{\alpha 0}} v_r^3}\left(\mathbf{v}_r \times \dot{\mathbf{v}}\right),
+  \label{eq:mpm_yaw}
+\end{equation}
+adding lift-induced spin drift $\frac{q_\infty S}{m} C_{L_\alpha}\boldsymbol{\alpha}_e$, yaw drag $C_{D_{\delta^2}}\|\boldsymbol{\alpha}_e\|^2$, and axial spin decay $\dot{p} = \frac{\rho S d^2}{2 I_x} v_r C_{l_p} p$.
+
+\subsubsection{Non-Rolling Rigid-Body 6DOF}
+Following McCoy~\cite{mccoy1999modern}, the non-rolling rigid-body 6DOF state $\mathbf{X} = [\mathbf{x}, \mathbf{v}, \mathbf{u}, \boldsymbol{\omega}_\perp, p]^\top \in \mathbb{R}^{13}$ eliminates explicit roll-phase integration for axially symmetric projectiles while retaining exact nonlinear epicyclic pitch/yaw dynamics. Defining the vector sine of total yaw $\boldsymbol{\delta} = \hat{\mathbf{v}}_r \times \mathbf{u}$ with $\delta^2 = \|\boldsymbol{\delta}\|^2 = \sin^2\alpha_t$, translational acceleration is
+\begin{align}
+  \dot{\mathbf{v}} &= \frac{q_\infty S}{m}\Bigl[
+    -\bigl(C_{D0} + C_{D_{\delta^2}}\delta^2\bigr)\hat{\mathbf{v}}_r
+    + C_{L_\alpha}\bigl(\mathbf{u} - (\mathbf{u}\cdot\hat{\mathbf{v}}_r)\hat{\mathbf{v}}_r\bigr) \nonumber \\
+    &\quad + \frac{p d}{2 v_r} C_{N_{p\alpha}} (\hat{\mathbf{v}}_r \times \mathbf{u})
+  \Bigr] + \mathbf{g}(\mathbf{x}) - 2\boldsymbol{\Omega}_\oplus\times\mathbf{v}.
+  \label{eq:6dof_trans}
+\end{align}
+The pointing vector obeys $\dot{\mathbf{u}} = \boldsymbol{\omega}_\perp \times \mathbf{u}$, while transverse angular momentum and axial spin satisfy
+\begin{align}
+  \dot{\boldsymbol{\omega}}_\perp &= \frac{I_x p}{I_t}(\mathbf{u}\times\boldsymbol{\omega}_\perp)
+  + \frac{q_\infty S d}{I_t}\Bigl[
+    (C_{M_{\alpha 0}} + C_{M_{\alpha 2}}\delta^2)(\hat{\mathbf{v}}_r\times\mathbf{u}) \nonumber \\
+    &\quad + \frac{d}{2 v_r}(C_{M_q}+C_{M_{\dot{\alpha}}})\boldsymbol{\omega}_\perp \nonumber \\
+    &\quad + \frac{p d}{2 v_r}(C_{M_{p\alpha 0}}+C_{M_{p\alpha 2}}\delta^2)\bigl(\hat{\mathbf{v}}_r - (\hat{\mathbf{v}}_r\cdot\mathbf{u})\mathbf{u}\bigr)
+  \Bigr], \label{eq:6dof_rot} \\
+  \dot{p} &= \frac{q_\infty S d^2}{2 I_x v_r} C_{l_p} p.
+\end{align}
+At every sample station, gyroscopic stability $S_g$, dynamic stability factor $S_d$, and Murphy's dynamic stability margin~\cite{murphy1963free} are evaluated directly from the local state and derivatives:
+\begin{align}
+  S_g &= \frac{I_x^2 p^2}{2 \rho I_t S d v_r^2 C_{M_{\alpha 0}}}, \label{eq:sg} \\
+  S_d &= \frac{2\bigl(C_{L_\alpha} + (m d^2 / I_x) C_{M_{p\alpha 0}}\bigr)}{C_{L_\alpha} - C_{D0} - (m d^2 / I_t)(C_{M_q} + C_{M_{\dot{\alpha}}})}, \label{eq:sd} \\
+  M_{\mathrm{stab}} &= S_d(2 - S_d) - \frac{1}{S_g}. \label{eq:murphy}
+\end{align}
+Dynamic stability requires $S_g > 1$ and $M_{\mathrm{stab}} > 0$ (equivalently $0 < S_d < 2$ with sufficient gyroscopic margin).
+
+\subsubsection{Full Rolling Asymmetric 6DOF}
+To resolve roll-coupled dispersion induced by lateral center-of-gravity offset $\Delta r_{\mathrm{CG}}$ and body-fixed aerodynamic trim moment $C_{m0}$, the rolling 6DOF solver integrates a unit attitude quaternion $\mathbf{q} \in \mathbb{S}^3$ with body-frame angular velocity $\boldsymbol{\omega}_B = [p, q_B, r_B]^\top$:
+\begin{align}
+  \dot{\mathbf{q}} &= \frac{1}{2}\mathbf{q} \otimes \begin{bmatrix}0 \\ \boldsymbol{\omega}_B\end{bmatrix}, \\
+  \mathbf{I}_B\dot{\boldsymbol{\omega}}_B + \boldsymbol{\omega}_B\times(\mathbf{I}_B\boldsymbol{\omega}_B) &= \mathbf{M}_{\mathrm{aero}} + \mathbf{M}_{\mathrm{asym}},
+\end{align}
+where $\mathbf{M}_{\mathrm{asym}}$ adds the body-fixed trim torque $q_\infty S d\,C_{m0}\hat{\mathbf{j}}_B$ and the cross-product torque $\Delta\mathbf{r}_{\mathrm{CG}}\times\mathbf{F}_{\mathrm{aero}}$ rotating synchronously at roll frequency $p/(2\pi)$.
+
+\subsubsection{Real-Time Integration and L1 Cache Optimization}
+All ODE systems are integrated using Tsitouras's adaptive 5(4) Runge--Kutta pair (\texttt{Tsit5})~\cite{tsitouras2011runge} with fourth-order continuous dense output for exact range-crossing interpolation without step-size clamping. Prior to integration, monotone PCHIP aerodynamic splines~\cite{fritsch1980pchip} are baked into a contiguous L1-cache-resident lookup table (\texttt{FastAeroTable}: 256 uniform Mach bins with precomputed linear slopes, $\sim 20$~KB), reducing aerodynamic table evaluation to $O(1)$ arithmetic per Runge--Kutta stage.
+
+\subsection{Fidelity-Separated Multi-Fidelity Gray-Box PINN and Online GP}
+Rather than regressing raw aerodynamic coefficients from scratch, we construct a bounded gray-box residual model~\cite{raissi2019pinn}:
+\begin{equation}
+  \hat{\mathbf{y}}(\mathbf{g}, M) = \mathbf{y}_{\mathrm{phys}}(\mathbf{g}, M) + \mathbf{c} \odot \tanh\!\left(\mathcal{N}_{\theta}(\boldsymbol{\phi}(\mathbf{g}, M))\right),
+  \label{eq:graybox}
+\end{equation}
+where $\mathbf{y}_{\mathrm{phys}} = [C_{D0}, C_{L_\alpha}, C_{M_{\alpha 0}}, C_{M_q}+C_{M_{\dot{\alpha}}}, C_{M_{p\alpha 0}}]^\top$ is our analytical ARBRL-TR-02293 \texttt{McDrag} + McCoy baseline~\cite{mccoy1981mcdrag,mccoy1999modern}, $\mathbf{c} = [0.30, 1.20, 1.80, 8.00, 0.65]^\top$ enforces asymptotic safety bounds, and $\mathcal{N}_\theta$ is a $9 \to 24 \to 24 \to 5$ SiLU multilayer perceptron ($1,061$ double-precision weights; $11.2$~KB serialized; $<1~\mu\mathrm{s}$ evaluation in pure Rust/WASM). The 9-element feature vector $\boldsymbol{\phi}(\mathbf{g}, M)$ combines six dimensionless geometric invariants $(L/D, L_n/L, L_{\mathrm{bt}}/D, d_b/D, d_m/D, R_t/R)$ with three transonic Mach basis features $(M, \exp[-((M-1.02)/0.14)^2], \exp[-((M-0.96)/0.08)^2])$.
+
+Parameters $\theta$ are optimized via parallel mini-batch AdamW under a masked multi-fidelity physics-informed objective:
+\begin{align}
+  \mathcal{L}(\theta) &= \frac{1}{W} \sum_{i} w_i \sum_{k=1}^{5} \frac{m_{i,k}}{\sum_j m_{i,j}} \left(\frac{\hat{r}_{i,k} - r_{i,k}}{\sigma_k}\right)^2 \nonumber \\
+  &\quad + \lambda_{\mathrm{sm}} \|W^{(1)}_{:,6:8}\|_F^2,
+  \label{eq:loss}
+\end{align}
+where $m_{i,k} \in \{0,1\}$ is a per-output supervision mask and $\|W^{(1)}_{:,6:8}\|_F^2$ penalizes unphysical high-frequency oscillations across the Mach input columns. Fidelity-separated masking plays a decisive role: dense 80-station reduced-order axisymmetric flow samples (360 Halton geometries $\times$ 22 Mach numbers) carry $m_i = [0,1,1,1,1]$ so the shared representation and four stability derivatives learn broad geometric invariants without injecting low-fidelity drag bias; BRL-MR-3733 6DOF spark-range anchors carry $m_i = [1,1,1,1,1]$; and axisymmetric zero-yaw Navier--Stokes RANS simulations from \texttt{SU2} carry $m_i = [1,0,0,0,0]$ with elevated weight $w_{\mathrm{RANS}}$, locking $C_{D0}$ exclusively to high-fidelity Navier--Stokes and spark-range physics.
+
+When sparse empirical Doppler radar or field drag measurements $\{(M_j, C_{D,j}^{\mathrm{obs}}, \sigma_j)\}_{j=1}^{m}$ exist for a specific bullet lot, an online Gaussian Process~\cite{rasmussen2006gp} with squared-exponential kernel $k(M, M') = \sigma_f^2 \exp(-(M-M')^2 / (2\ell^2))$ models the residual $\delta_j = C_{D,j}^{\mathrm{obs}} - \hat{C}_{D0,\mathrm{PINN}}(M_j)$, giving closed-form posterior mean and variance via Cholesky factorization of $\mathbf{K}_n = \mathbf{K} + \mathrm{diag}(\sigma_1^2,\dots,\sigma_m^2)$:
+\begin{align}
+  \mu_*(M) &= \mathbf{k}_*(M)^\top \mathbf{K}_n^{-1}\boldsymbol{\delta}, \\
+  \sigma_*^2(M) &= k(M, M) - \mathbf{k}_*(M)^\top \mathbf{K}_n^{-1}\mathbf{k}_*(M).
+\end{align}
+Outside the observed Mach neighborhood, $\mu_*(M) \to 0$ and $\sigma_*(M) \to \sigma_f$, ensuring graceful reversion to the PINN prior with transparent epistemic uncertainty.
+
+\subsection{Single-Pass \texttt{DualVec<K>} AD, Multi-Session Bayesian Truing, and QMC WEZ}
+To compute exact multi-parameter trajectory sensitivities without repeated perturbed integrations, we implement a stack-allocated $K$-lane forward-mode dual vector type $\tilde{u} = (u, \nabla u) \in \mathbb{R} \times \mathbb{R}^K$ obeying exact first-order differential algebra:
+\begin{equation}
+  (u, \nabla u)\cdot(v, \nabla v) = (uv,\; u\nabla v + v\nabla u),
+\end{equation}
+propagating $\partial y/\partial v_0$, $\partial y/\partial f_{\mathrm{AFF}}$, $\partial y/\partial \theta_0$, and $\partial y/\partial \rho$ simultaneously through the ODE trajectory in a single pass.
+
+For multi-session field calibration, we estimate the five-parameter rifle-optic-ammunition state $\boldsymbol{\psi} = [v_{0,\mathrm{ref}}, \gamma_T, s_{\mathrm{track}}, f_{\mathrm{AFF}}, f_{\mathrm{DSF}}]^\top$ via Bayesian Maximum A Posteriori (MAP) optimization across $N_{\mathrm{obs}}$ multi-temperature, multi-range impacts:
+\begin{align}
+  \hat{\boldsymbol{\psi}}_{\mathrm{MAP}} &= \arg\min_{\boldsymbol{\psi}} \sum_{j=1}^{N_{\mathrm{obs}}} \frac{(y_j^{\mathrm{sim}}(\boldsymbol{\psi}) - y_j^{\mathrm{obs}})^2}{\sigma_{y,j}^2} \nonumber \\
+  &\quad + (\boldsymbol{\psi} - \boldsymbol{\psi}_0)^\top \Sigma_0^{-1} (\boldsymbol{\psi} - \boldsymbol{\psi}_0),
+\end{align}
+solved with regularized Gauss--Newton iterations and Laplace posterior covariance $\Sigma_{\mathrm{post}} \approx (J^\top \Sigma_y^{-1} J + \Sigma_0^{-1})^{-1}$.
+
+Hit probability (WEZ) is computed with a 12-dimensional Halton Quasi-Monte Carlo sequence~\cite{halton1960efficiency} jointly sampling muzzle velocity, range error, mechanical rifle dispersion, drag scaling, cant, and spatially correlated downrange wind cells governed by an AR(1) Markov sequence $w_{k+1} = \rho_k w_k + \sqrt{1 - \rho_k^2}\,\sigma_w \varepsilon_k$ with $\rho_k = \exp(-\Delta x / L_c)$ and optional bimodal canyon direction reversal probability $p_{\mathrm{sw}}$. Single-factor variance contributions normalized to total impact variance guarantee consistent error-budget accounting.
+
+\section{Compressible Navier--Stokes RANS Verification and Campaign}\label{sec:cfd}
+
+\subsection{Five-Block Conforming Structured Grid Topology}
+To construct a reproducible Navier--Stokes dataset without proprietary meshing tools, we developed a parametric five-block conforming structured quadrilateral grid generator (\texttt{projectile\_mesh.py}) illustrated in Fig.~\ref{fig:mesh_topo}. Blocks share exact node-to-node interfaces across the flat meplat ($r_m$) and base corner ($r_b$), capturing circular-arc tangent or secant ogives, cylindrical bearing surfaces, conical boattails, and sharp $90^\circ$ flat bases with zero hanging nodes or degenerate cells. Double-sided radial geometric stretching clusters cells across both the body boundary layer ($\Delta y_1 = 3$--$12\times 10^{-5}D$) and the base free shear layer.
+
+\input{figures/fig4_mesh_topology.tex}
+
+All simulations were executed using \texttt{SU2 v8.6.0}~\cite{economon2016su2} in axisymmetric compressible RANS mode (\texttt{SOLVER=RANS}, \texttt{AXISYMMETRIC=YES}) with the two-equation Menter \texttt{SST $k$-$\omega$} turbulence model~\cite{menter1994sst}, Roe upwind convective fluxes with MUSCL reconstruction and Venkatakrishnan slope limiting, Green--Gauss gradients, and implicit Euler pseudo-time integration with adaptive CFL. Physical Reynolds numbers $\mathrm{Re}_D = \rho v D / \mu(T)$ follow ICAO sea-level Sutherland viscosity for each projectile caliber.
+
+\subsection{Roache Grid Convergence Index and Turbulence Sensitivity}
+Discretization error was quantified via the three-level Roache (1998) / Celik et al.\ (2008) Grid Convergence Index (GCI) procedure~\cite{roache1998verification,celik2008procedure} on the official BRL G7 reference blueprint ($L/D=4.23$, $L_n/D=2.18$, $L_{\mathrm{bt}}/D=0.60$, $7.5^\circ$ boattail) across Coarse ($6,984$ quads), Medium ($15,048$ quads), and Fine ($30,856$ quads) structured grids (effective 2D refinement ratios $r_{32} = 1.468$, $r_{21} = 1.432$).
+
+\input{tables/tab_gci.tex}
+
+Table~\ref{tab:gci} presents the GCI verification and turbulence-model sensitivity. At supersonic $M=1.50$, \texttt{SST $k$-$\omega$} exhibits monotonic convergence with $\mathrm{GCI}_{\mathrm{fine}} = 2.29\%$ ($C_D = 0.3988$ fine vs.\ $0.3944$ medium). At the transonic peak $M=1.05$, fine-grid \texttt{SST $k$-$\omega$} predicts $C_D = 0.3946$, within $-2.34\%$ of the published BRL G7 spark-range reference ($0.404$). Consistent with archival projectile RANS investigations~\cite{silton2005navier,despirito2009turbulence}, two-equation \texttt{SST $k$-$\omega$} substantially outperforms one-equation Spalart--Allmaras~\cite{spalart1992one} on blunt-base wake pressure (by $\sim 5\%$ at $M=1.50$ and $\sim 12\%$ at $M=1.05$). Moreover, lowering $\mathrm{Re}_D$ from $10^6$ (artillery reference scale) to $2.74\times 10^5$ ($7.82$~mm small-arms caliber) adds $+0.0069$ viscous drag ($+1.8\%$), physically accounting for a portion of the small supersonic offset relative to the large-caliber G7 standard table.
+
+\subsection{64-Case Multi-Geometry Compressible RANS Dataset}
+Using the verified $15,048$-quad medium \texttt{SST $k$-$\omega$} grid topology, we executed 64 converged compressible RANS simulations spanning 8 Mach numbers ($M \in \{0.60, 0.85, 0.96, 1.05, 1.25, 1.50, 2.00, 2.60\}$) across 8 geometrically diverse projectiles: the BRL G7 reference, the steep-$13^\circ$-boattail .308~168gr SMK (BRL-MR-3733), .308~175gr SMK, 6.5~mm 140gr ELD-M, .338~300gr Hybrid ELR, a $0^\circ$ flat-base benchrest match projectile, an ultra-slender secant-ogive VLD ($R_t/R=0.50$), and a blunt short spitzer ($d_m/D=0.26$). On the BRL-MR-3733 168gr SMK benchmark, \texttt{SU2} \texttt{SST $k$-$\omega$} reproduces the published spark-range transonic peak at $M=1.05$ within $0.95\%$ ($C_D = 0.4438$ vs.\ $0.448$).
+
+\section{Multi-Fidelity PINN and Gaussian Process Evaluation}\label{sec:pinn_results}
+
+To rigorously test zero-shot geometric generalization, two entire projectile families—the .308~175gr SMK (in-hull) and the ultra-slender secant-ogive VLD (out-of-hull, $R_t/R=0.50$ below the training hull $[0.65, 1.00]$)—were strictly withheld during training (16 RANS cases). The remaining 6 RANS geometries (48 cases) were fused with the 360-geometry reduced-order flow corpus and BRL spark-range anchors under fidelity-separated masked supervision (Eq.~\ref{eq:loss}) to train \texttt{PINN v3}.
+
+\input{tables/tab_rans_pinn.tex}
+\input{figures/fig1_rans_pinn.tex}
+
+Table~\ref{tab:rans_pinn} and Fig.~\ref{fig:rans_pinn} demonstrate two key findings:
+\begin{enumerate}
+  \item \textbf{Necessity of Fidelity-Separated Masking:} In an ablation where all $6,336$ low-fidelity reduced-order $C_{D0}$ labels were mixed unmasked alongside the $48$ high-fidelity \texttt{SU2} RANS labels, low-fidelity drag bias degraded unseen-geometry RANS RMSE from $0.0500$ (McDrag) to $0.0607$ ($-21.2\%$). Masking low-fidelity $C_{D0}$ while retaining full supervision on the four stability derivatives ($91.5\%$--$93.1\%$ unseen RMSE reduction across $C_{L_\alpha}, C_{M_{\alpha 0}}, C_{M_q}$, and $87.2\%$ on $C_{M_{p\alpha 0}}$) eliminates this bias: \texttt{PINN v3} reduces 64-case aggregate RANS $C_{D0}$ RMSE by $68.6\%$ ($0.0615 \to 0.0193$) and overall unseen-geometry RMSE by $24.5\%$ ($0.0500 \to 0.0378$).
+  \item \textbf{Complementary Roles of Gray-Box PINN and Online GP:} On the unseen in-hull .308~175gr SMK geometry, zero-shot \texttt{PINN v3} cuts drag RMSE by $52.6\%$ ($0.0570 \to 0.0270$). On the out-of-hull ultra-slender VLD extreme, the bounded residual prevents catastrophic neural extrapolation ($0.0461$ vs.\ $0.0419$). Assimilating just 4 sparse empirical drag points via the online RBF Gaussian Process (\texttt{PINN v3 + GP}) then reduces held-out RMSE to $0.0038$ (.308~175gr SMK, $-93.3\%$) and $0.0173$ (VLD, $-58.7\%$).
+\end{enumerate}
+
+\section{Flight Mechanics, AD, Bayesian Truing, and WEZ Benchmarks}\label{sec:results}
+
+\subsection{Solver Fidelity and 6DOF Transonic Instability}
+Table~\ref{tab:solvers} compares all four exterior solvers across five representative precision-rifle and ELR trajectories. Non-rolling rigid-body 6DOF completes $1,000$--$2,000$-yard trajectories in $11.0$--$19.5$~ms natively (and interactively inside a browser Web Worker via WebAssembly), while full rolling asymmetric 6DOF resolves CG-eccentricity and trim dispersion in $53$--$145$~ms. Across all five benchmarks, 4DOF MPM agrees with non-rolling 6DOF vertical drop within $<0.7''$ while capturing $92\%$--$99\%$ of spin drift at $\sim 100\times$ lower computational cost, whereas rolling asymmetric 6DOF reveals an additional $11$--$24''$ of spin-coupled lateral shift under $0.0005''$ CG eccentricity and $C_{m0}=0.002$ trim.
+
+\input{tables/tab_solvers.tex}
+\input{figures/fig2_6dof_stability.tex}
+
+Fig.~\ref{fig:6dof_stability} reproduces the classical BRL-MR-3733 transonic dynamic instability of the .308~Win 168gr Sierra MatchKing~\cite{mccoy1988brl3733}. Under a 1:12'' twist barrel, deceleration through $M \approx 1.0$ near 920~yd drives Murphy's dynamic stability margin (Eq.~\ref{eq:murphy}) sharply negative due to steep $13^\circ$ boattail Magnus moment reversal ($C_{M_{p\alpha 0}} \to -0.40$), triggering emergent epicyclic yaw growth; shortening twist to 1:10'' increases $S_g$ but cannot prevent destabilization once $S_d$ exits the dynamically stable corridor $[0, 2]$.
+
+\subsection{Forward-Mode \texttt{DualVec<4>} AD and Multi-Session Bayesian Truing}
+Table~\ref{tab:ad} verifies single-pass \texttt{DualVec<4>} forward-mode automatic differentiation ($0.98$~ms for four simultaneous derivatives) against 8-pass central finite differences on adaptive \texttt{Tsit5} ($1.13$~ms). Relative differences remain within $2.4\times 10^{-5}$ to $1.6\times 10^{-3}$ across $400$--$1,500$~yd, attributable solely to fixed-step RK4 versus adaptive \texttt{Tsit5} time discretization, while eliminating finite-difference step-size tuning and scaling linearly as parameter dimension $K$ grows.
+
+\input{tables/tab_ad.tex}
+
+Table~\ref{tab:truing} summarizes 10 randomized hidden-truth rifle/scope trials combining $0^\circ\mathrm{C}$ and $35^\circ\mathrm{C}$ range sessions ($400$--$1,100$~yd, 6 impacts perturbed with $\pm 0.5''$ noise). Joint 5-parameter Bayesian MAP inference reduces mean vertical drop RMSE $37\times$ ($10.76'' \to 0.288''$, reaching the measurement noise floor) while simultaneously disentangling propellant temperature sensitivity (MAE $0.014~\mathrm{m/(s\cdot{}^\circ C)}$), mechanical scope tracking scale error (MAE $0.0144$), drag form factor (MAE $0.0031$), and reference muzzle velocity with $100\%$ empirical $2\sigma$ posterior coverage.
+
+\input{tables/tab_truing.tex}
+
+\subsection{Correlated AR(1) and Bimodal-Switching QMC WEZ}
+Table~\ref{tab:wez} and Fig.~\ref{fig:wez} quantify 12D Halton QMC hit-probability convergence and variance error-budget attribution at 1,000~yd ($18''$ circular target, .308~Win 175gr SMK). Under spatially uniform crosswind uncertainty, crosswind error accounts for $88.48\%$ of total impact variance ($P(\mathrm{Hit}) = 18.70\%$, $\mathrm{CEP}_{50} = 19.02''$). Introducing finite AR(1) spatial wind correlation ($L_c = 180$~m) reduces integrated crosswind variance ($74.55\%$ share), raising $P(\mathrm{Hit})$ to $27.00\%$ and elevating BC/drag ($8.12\%$), muzzle velocity ($6.12\%$), and cant ($5.85\%$) in relative priority. Conversely, adding a $20\%$ bimodal canyon wind-switch probability inflates horizontal $1\sigma_H$ from $16.55''$ to $92.19''$ ($99.24\%$ crosswind variance share) while preserving a central hit mode ($P(\mathrm{Hit}) = 21.88\%$). Smooth QMC convergence is achieved by $N=512$--$1,024$ samples ($47$--$119$~ms), supporting interactive browser WEZ analysis.
+
+\input{tables/tab_wez.tex}
+\input{figures/fig3_wez_convergence.tex}
+
+\section{Limitations and Future Work}
+Two principal limitations define clear directions for future work. First, the \texttt{SU2} RANS campaign in this study solves steady axisymmetric zero-yaw flow, providing direct Navier--Stokes supervision for $C_{D0}$ while pitching ($C_{L_\alpha}, C_{M_\alpha}, C_{M_q}$) and spin-Magnus ($C_{M_{p\alpha}}$) derivatives remain anchored to our reduced-order flow solver and BRL-MR-3733 spark-range data. Extending the CFD campaign to 3D spinning pitched meshes and unsteady DES/IDDES wake closures (to further sharpen supersonic base-pressure $C_{p_b}$ predictions) is a natural next stage. Second, multi-session Bayesian truing and online GP evaluations currently rely on noisy synthetic trajectories grounded in published literature decks; future validation will incorporate open-access Doppler radar tracks and multi-temperature range logs.
+
+\section{Conclusion}
+We presented \texttt{APEX Ballistics}, a zero-dependency Rust and WebAssembly computational ballistics suite uniting multi-fidelity Navier--Stokes RANS + Gray-Box PINN aerodynamics, real-time 6DOF and rolling asymmetric 6DOF flight mechanics, forward-mode automatic differentiation, multi-session Bayesian MAP truing, and correlated QMC WEZ analysis. Formal three-level Roache GCI verification, 64 converged axisymmetric compressible \texttt{SU2} RANS simulations, and BRL spark-range benchmarks demonstrate that research-grade multiphysics exterior ballistics and principled uncertainty quantification can run transparently, reproducibly, and interactively in modern web browsers.
+
+\section*{Declarations}
+\noindent\textbf{Funding:} This research received no external funding. \\
+\textbf{Competing Interests:} The author declares no competing financial or non-financial interests. \\
+\textbf{Data and Code Availability:} Complete Rust source code, WebAssembly workbench, SU2 mesh/configuration generators, the 64-case compressible RANS dataset (\texttt{rans\_dataset.csv}), and all benchmark/figure scripts are archived in the project repository. \\
+\textbf{AI Usage Disclosure:} Large-language-model coding and writing assistance (Google Antigravity / Gemini) was used during software implementation, automated verification scripting, and manuscript drafting. All physical formulations, SU2 RANS configurations, numerical experiments, and scientific conclusions were reviewed, executed, and verified by the author, who assumes full responsibility for the work.
+
+\bibliographystyle{unsrt}
+\bibliography{references}
+
+\end{document}

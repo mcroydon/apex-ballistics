@@ -1,0 +1,9 @@
+[package]
+name = "apex-ballistics-cfd"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+apex-ballistics-units = { path = "../apex-ballistics-units" }
+apex-ballistics-aero = { path = "../apex-ballistics-aero" }

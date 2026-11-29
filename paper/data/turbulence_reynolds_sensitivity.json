@@ -1,0 +1,11 @@
+{
+  "mesh": "BRL_G7_medium (15048 quads, dy_wall=6.0e-5 D)",
+  "cases": [
+    {"name": "SST_M150_Re274k", "mach": 1.50, "re_d": 274000, "turb_model": "SST", "cd": 0.39441, "brl_g7_ref": 0.362},
+    {"name": "SA_M150_Re274k",  "mach": 1.50, "re_d": 274000, "turb_model": "SA",  "cd": 0.41500, "brl_g7_ref": 0.362},
+    {"name": "SST_M105_Re192k", "mach": 1.05, "re_d": 192000, "turb_model": "SST", "cd": 0.38585, "brl_g7_ref": 0.404},
+    {"name": "SA_M105_Re192k",  "mach": 1.05, "re_d": 192000, "turb_model": "SA",  "cd": 0.43846, "brl_g7_ref": 0.404},
+    {"name": "SST_M150_Re1M",   "mach": 1.50, "re_d": 1000000, "turb_model": "SST", "cd": 0.38747, "brl_g7_ref": 0.362},
+    {"name": "SA_M150_Re1M",    "mach": 1.50, "re_d": 1000000, "turb_model": "SA",  "cd": 0.40675, "brl_g7_ref": 0.362}
+  ]
+}
