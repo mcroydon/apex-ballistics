@@ -1,6 +1,8 @@
 # APEX Ballistics — State-of-the-Art Precision Rifle & ELR 6DOF Ballistic Engine
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24657214.svg)](https://doi.org/10.5281/zenodo.24657214)
+[![Crates.io](https://img.shields.io/crates/v/apex-ballistics-cli.svg)](https://crates.io/crates/apex-ballistics-cli)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 A zero-dependency Rust workspace implementing a leading-edge exterior, internal, terminal, and inferential ballistics engine—built CLI-first for rigorous testing against literature & industry standards, and structured for zero-copy WebAssembly (`wasm32`) + TypeScript/React deployment.
 
@@ -39,6 +41,15 @@ npm run build --prefix web
 ```
 
 ## Quick Start (CLI)
+
+Install directly from [crates.io](https://crates.io/crates/apex-ballistics-cli) (zero external Rust dependencies, compiles in ~3s):
+
+```bash
+cargo install apex-ballistics-cli
+apex-ballistics validate
+```
+
+Or build from source:
 
 ```bash
 # Run full unit & physics validation suite
