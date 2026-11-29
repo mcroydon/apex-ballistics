@@ -1,4 +1,4 @@
-# Ballistic — State-of-the-Art Precision Rifle & ELR 6DOF Ballistic Engine
+# Apex-Ballistics — State-of-the-Art Precision Rifle & ELR 6DOF Ballistic Engine
 
 A zero-dependency Rust workspace implementing a leading-edge exterior, internal, terminal, and inferential ballistics engine—built CLI-first for rigorous testing against literature & industry standards, and structured for zero-copy WebAssembly (`wasm32`) + TypeScript/React deployment.
 
