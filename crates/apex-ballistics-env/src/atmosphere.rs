@@ -380,7 +380,8 @@ pub fn sutherland_viscosity_pa_s(t_k: f64) -> f64 {
     const MU0: f64 = 1.716e-5;
     const T0: f64 = 273.15;
     const S: f64 = 110.4;
-    MU0 * (t_k / T0).powf(1.5) * (T0 + S) / (t_k + S)
+    let r = t_k / T0;
+    MU0 * (r * r.sqrt()) * (T0 + S) / (t_k + S)
 }
 
 #[cfg(test)]
